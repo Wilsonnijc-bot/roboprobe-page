@@ -1,0 +1,164 @@
+[
+ {
+  "id": "gr1-toast",
+  "title": "GR-1 toast",
+  "thumb": "cases/gr1-toast/thumb.webp",
+  "generator": "Wan2.2 5B",
+  "show": [
+   "persistence",
+   "robot",
+   "object"
+  ],
+  "fails": [
+   null,
+   0.914,
+   null,
+   1,
+   0.876
+  ]
+ },
+ {
+  "id": "ur5e-giant",
+  "title": "UR5e giant",
+  "thumb": "cases/ur5e-giant/thumb.webp",
+  "generator": "Wan2.2 5B",
+  "show": [
+   "persistence"
+  ],
+  "fails": [
+   null,
+   0.984,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "id": "gr1-banana",
+  "title": "GR-1 banana",
+  "thumb": "cases/gr1-banana/thumb.webp",
+  "generator": "HunyuanVideo 1.5",
+  "show": [
+   "contact"
+  ],
+  "fails": [
+   0.852,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "id": "fourier-ring",
+  "title": "ActionNet ring",
+  "thumb": "cases/fourier-ring/thumb.webp",
+  "generator": "Wan2.2 5B",
+  "show": [
+   "object"
+  ],
+  "fails": [
+   null,
+   null,
+   null,
+   null,
+   0.998
+  ]
+ },
+ {
+  "id": "airbot-tower",
+  "title": "Airbot tower",
+  "thumb": "cases/airbot-tower/thumb.webp",
+  "generator": "Wan2.2 5B",
+  "show": [
+   "object"
+  ],
+  "fails": [
+   null,
+   null,
+   null,
+   null,
+   0.958
+  ]
+ },
+ {
+  "id": "gr1-glass",
+  "title": "GR-1 glass",
+  "thumb": "cases/gr1-glass/thumb.webp",
+  "generator": "Wan2.2 5B",
+  "show": [
+   "contact"
+  ],
+  "fails": [
+   0.955,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "id": "franka-drawer",
+  "title": "Franka drawer",
+  "thumb": "cases/franka-drawer/thumb.webp",
+  "generator": "Cosmos3 Nano",
+  "show": [
+   "solidity"
+  ],
+  "fails": [
+   null,
+   null,
+   1,
+   null,
+   null
+  ]
+ },
+ {
+  "id": "gr1-cup",
+  "title": "GR-1 cup",
+  "thumb": "cases/gr1-cup/thumb.webp",
+  "generator": "ABot-PhysWorld",
+  "show": [
+   "solidity"
+  ],
+  "fails": [
+   null,
+   null,
+   0.716,
+   null,
+   null
+  ]
+ },
+ {
+  "id": "airbot-shades",
+  "title": "Airbot glasses",
+  "thumb": "cases/airbot-shades/thumb.webp",
+  "generator": "Cosmos 2.5",
+  "show": [
+   "robot"
+  ],
+  "fails": [
+   null,
+   null,
+   null,
+   0.709,
+   null
+  ]
+ },
+ {
+  "id": "airbot-letters",
+  "title": "Airbot letters",
+  "thumb": "cases/airbot-letters/thumb.webp",
+  "generator": "Cosmos 2.5",
+  "show": [
+   "robot"
+  ],
+  "fails": [
+   null,
+   null,
+   null,
+   0.459,
+   null
+  ]
+ }
+]

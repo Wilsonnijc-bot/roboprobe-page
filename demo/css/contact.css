@@ -1,0 +1,5 @@
+#panel.contact { display: grid; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 2px; }
+#panel.contact canvas { width: 100%; display: block; }
+#panel.contact .loupe { aspect-ratio: 1.5; border-bottom: 1.5px solid var(--ink); }
+#panel.contact .gap { height: clamp(96px, 13vh, 190px); cursor: ew-resize; touch-action: none; }
+@media (max-width: 760px) { #panel.contact .loupe { display: none; } #panel.contact .gap { height: 70px; } }

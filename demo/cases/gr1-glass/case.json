@@ -1,0 +1,1 @@
+{"id":"gr1-glass","title":"GR-1 glass","generator":"Wan2.2 5B","dataset":"NVIDIA_GR1_100","fps":24.0,"N":121,"width":1280,"height":704,"gridW":416,"gridH":228,"frameW":832,"frameH":458,"cut":null,"labels":{"1":"robot","2":"glass","3":"plate","4":null},"metrics":{"contact":{"rank":0.955,"event":9,"human":null},"persistence":null,"solidity":null,"robot":null,"object":null}}
