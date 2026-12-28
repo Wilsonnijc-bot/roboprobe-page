@@ -153,7 +153,7 @@ export default {
     s.start = s.sig.ev != null ? Math.max(0, s.sig.ev - 2) : 0; if (data.who) while (s.start < kase.N - 1 && data.who[s.start] !== data.who[s.sig.ev ?? s.start]) s.start++;
     panel.classList.add('contact'); panel.innerHTML = '<canvas class="loupe"></canvas><canvas class="gap"></canvas>'; [s.loupe, s.gap] = panel.children;
     const scrub = e => { const r = s.gap.getBoundingClientRect(); timeline.seek(Math.round(clamp((e.clientX - r.left - 6) / (r.width - 12)) * (kase.N - 1))); };
-    s.gap.onpointerdown = e => { s.gap.setPointerCapture(e.pointerId); timeline.pause(); scrub(e); }; s.gap.onpointermove = e => { if (e.buttons) scrub(e); };
+    let at = null; s.gap.onpointerdown = e => { s.gap.setPointerCapture(e.pointerId); at = [timeline.t, timeline.playing]; timeline.pause(); scrub(e); }; s.gap.onpointercancel = () => { if (at) { timeline.seek(at[0]); if (at[1]) timeline.play(); } at = null; }; s.gap.onpointermove = e => { if (e.buttons) scrub(e); };
     stage.onPointer(e => { if (e.type === 'move') s.mouse = [e.x, e.y]; else if (e.type === 'leave' || e.type === 'down') s.mouse = null; else return; stage.invalidate(); });
   },
   unmount(ctx) { if (ctx.data.shift && ctx.stage.cloud) { ctx.stage.cloud.geomOk = false; ctx.stage.cloud.setFrame(ctx.frame, null); } },

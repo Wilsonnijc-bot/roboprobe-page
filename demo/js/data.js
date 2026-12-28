@@ -28,7 +28,10 @@ const J = async (url, signal) => {
 };
 
 /** gunzip a url into `into` (Uint8Array), calling progress(bytes) as it streams. A server that already decoded gzip works too. */
-async function gunzipInto(url, into, signal, progress) {
+async function gunzipInto(url, into, signal, progress) {      // one more try: a phone drops connections
+  try { return await gunzipOnce(url, into, signal, progress); } catch (e) { if (e.name === 'AbortError' || e.status === 404) throw e; await new Promise(r => setTimeout(r, 1500)); if (signal?.aborted) throw e; return gunzipOnce(url, into, signal, progress); }
+}
+async function gunzipOnce(url, into, signal, progress) {
   const r = await fetch(url, { signal });
   if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { status: r.status });
   const [head, rest] = await peek(r.body);

@@ -4,10 +4,11 @@
 #panel.sol button { position: relative; flex: 0 1 132px; min-height: 72px; display: block; background: var(--paper, #f6f5f1); border: 1px solid var(--line); overflow: hidden; }
 #panel.sol canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 #panel.sol button::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); background: var(--r); }
-#panel.sol button:hover { border-color: var(--ink); }
+@media (hover: hover) { #panel.sol button:hover { border-color: var(--ink); } }
 #panel.sol button[aria-current=true] { box-shadow: 0 0 0 2px var(--ink); }
 #panel.sol span { position: absolute; left: 0; top: 0; padding: 2px 8px 1px; line-height: 1.35; background: var(--paper, #f6f5f1); font-size: 14px; color: var(--c); }
 #panel.sol span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 1px; background: var(--c); transform: rotate(45deg); }
 @media (min-width: 2000px) { #panel.sol { width: 300px; } #panel.sol button { flex-basis: 190px; } #panel.sol span { font-size: 18px; } }
-@media (max-width: 760px) { #panel.sol { left: var(--edge); right: var(--edge); width: auto; flex-direction: row; gap: 6px; } #panel.sol button { flex: 1 1 0; min-width: 0; height: 60px; min-height: 0; } #panel.sol span { font-size: 12px; padding: 1px 5px 0; } }
+@media (max-width: 760px) and (min-height: 421px) { #panel.sol { left: var(--edge); right: var(--edge); width: auto; flex-direction: row; gap: 6px; } #panel.sol button { flex: 1 1 0; min-width: 0; height: 60px; min-height: 0; } #panel.sol span { font-size: 12px; padding: 1px 5px 0; } }
 @media (max-height: 600px) and (min-width: 761px) { #panel.sol { gap: 6px; } #panel.sol button { min-height: 56px; } }
+@media (max-height: 420px) { #panel.sol { width: 150px; gap: 5px; max-height: calc(100vh - var(--head) - var(--timeh) - var(--tabh) - 16px); } #panel.sol button { min-height: 40px; } }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f5f1">
 <meta name="robots" content="noindex">
 <title>RoboProbe</title>
@@ -39,6 +39,15 @@
   </div>
   <div id="score"><b></b><span></span></div>
 </footer>
-<script type="module" src="js/app.js"></script>
+<script>
+function flatVideo() {                       // no import maps (iOS below 16.4) or no WebGL2: the case as a plain video
+  if (flatVideo.v) return; var v = flatVideo.v = document.createElement('video'); v.muted = v.loop = v.autoplay = v.controls = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9;object-fit:contain;background:#f6f5f1';
+  function set() { var c = 'cases/' + ((location.hash.slice(1).split('/')[0] || 'gr1-toast').replace(/[^\w-]/g, '')) + '/'; v.poster = c + 'thumb.webp'; v.src = c + 'loop.mp4'; }
+  set(); addEventListener('hashchange', set); document.body.appendChild(v); if (parent !== window) parent.postMessage({ roboprobe: 'open' }, '*');
+}
+if (!(window.WebGL2RenderingContext && window.HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) flatVideo();
+</script>
+<script type="module" src="js/app.js" onerror="flatVideo()"></script>
 </body>
 </html>

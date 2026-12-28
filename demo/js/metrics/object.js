@@ -78,7 +78,7 @@ export default {
     s.cmp.addEventListener('pointerleave', () => { s.hover = null; stage.invalidate(); });
     s.cmp.addEventListener('keydown', e => { const d = { ArrowLeft: -.1, ArrowRight: .1 }[e.key]; if (d) { s.user = clamp(s.user + d, 0, 1); e.preventDefault(); e.stopPropagation(); stage.invalidate(); } });
     s.layout = () => {
-      const small = innerWidth <= 760, asp = gw * 1 / gh, hd = innerHeight, W = panel.clientWidth || 300, H = small ? hd * .2 : Math.max(160, document.querySelector('#deck').getBoundingClientRect().top - panel.getBoundingClientRect().top - 24), gap = small ? 8 : 18;
+      const small = matchMedia('(max-width: 760px) and (min-height: 421px)').matches, asp = gw * 1 / gh, hd = innerHeight, W = panel.clientWidth || 300, H = small ? hd * .2 : Math.max(160, document.querySelector('#deck').getBoundingClientRect().top - panel.getBoundingClientRect().top - 24), gap = small ? 8 : 18;
       const A = Math.min(W, (H - gap) / 2 * asp), B = Math.min((W - gap) / 2, H * asp), side = small || B > A * 1.02, w = Math.floor(side ? B : A); panel.classList.toggle('side', side);
       for (const e of [s.box, s.cmp]) { e.style.width = w + 'px'; e.style.height = Math.round(w / asp) + 'px'; } s.key = '';
     };
@@ -88,7 +88,7 @@ export default {
     const pic = u => fetch(u, { signal: kase.abort.signal }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b));
     s.pic = f => { if (s.crops.has(f)) return s.crops.get(f); s.crops.set(f, null); pic(data.cropURL(f)).then(b => { if (!ctx.alive) return b.close(); s.crops.set(f, b); s.key = ''; stage.invalidate(); }, () => {}); return null; };
     pic(data.refURL).then(b => { if (!ctx.alive) return b.close(); s.refPic = b; s.outline = outline(b); s.key = ''; if (!s.ref && stage.fitted && s.seen) makeRef(ctx); stage.invalidate(); }, () => {});
-    let next = 0; const ahead = async () => { while (ctx.alive && next < kase.N) { const f = next++; if (!data.frames[f] || s.crops.has(f)) continue; s.crops.set(f, null); await pic(data.cropURL(f)).then(b => { if (ctx.alive) { s.crops.set(f, b); if (f === ctx.frame) { s.key = ''; stage.invalidate(); } } else b.close(); }, () => {}); } }; for (let i = 0; i < 4; i++) ahead();
+    let next = 0; const ahead = async () => { while (ctx.alive && next < kase.N) { const f = next++; if (!data.frames[f] || s.crops.has(f)) continue; s.crops.set(f, null); await pic(data.cropURL(f)).then(b => { if (ctx.alive) { s.crops.set(f, b); if (f === ctx.frame) { s.key = ''; stage.invalidate(); } } else b.close(); }, () => {}); } }; for (let i = 0; i < (kase.compact ? 0 : 4); i++) ahead();      // a phone keeps only the crops around the playhead (update)
 
     /* paper behind the floating reference and the wipe */
     const pg = new THREE.PlaneGeometry(1, 1, 2, 1).translate(.5, 0, 0), P = pg.attributes.position, al = new Float32Array(P.count * 4).fill(1); for (let i = 0; i < P.count; i++) { if (P.getX(i) < .01) al[i * 4 + 3] = 0; if (Math.abs(P.getX(i) - .5) < .01) P.setX(i, .1); } pg.setAttribute('color', new THREE.BufferAttribute(al, 4));
@@ -102,6 +102,7 @@ export default {
   update(f, ctx) {
     const { s, data, stage, case: kase } = ctx, { gw, gh, n } = s, fr = data.frames[f], o = f * n; s.seen = true; if (stage.fitted) { if (!s.ref && kase.geomReady(data.ref)) makeRef(ctx); frameView(ctx, f); }
     s.live = null; s.top = -1; s.moving = true; s.key = ''; s.tw.fill(0); s.ta.fill(0);
+    if (kase.compact) { const N = kase.N; for (let d = 1; d < 12; d++) { const g = (f + d) % N; if (data.frames[g]) s.pic(g); } for (const [g, b] of s.crops) if (b && (g - f + N) % N > 16 && (f - g + N) % N > 4) { b.close(); s.crops.delete(g); } }
     if (!fr) { stage.style.patches(null); return; }
     const A = data.patches, has = i => A[o + i] === A[o + i] && data.match[o + i] >= 0; s.quad = fr.quad;
     s.label = kase.geomReady(f) ? labelOf(kase, f, centres(fr.quad, gw, gh), has) : 2; const L = kase.geomReady(f) ? lift(kase, f, fr.quad, gw, gh, s.label, has, s.buf) : null; if (L) { s.buf = L; if (L.n) s.live = L; }

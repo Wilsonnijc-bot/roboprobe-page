@@ -59,12 +59,12 @@ import { Timeline } from './timeline.js';
 
 const { ICONS, METRICS, ramp, C } = theme;
 const $ = s => document.querySelector(s), el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); e.append(...kids); return e; };
-const Q = new URLSearchParams(location.search), mqCompact = matchMedia('(max-width: 760px)'), mqMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const Q = new URLSearchParams(location.search), mqCompact = matchMedia('(max-width: 760px) and (min-height: 421px)'), mqMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const FOLD = ['robot', 'object', 'contact'], START = ['gr1-toast', 'robot'];   // metrics that show the video's own surface; what the bare address opens
 const EMBED = Q.has('embed');      // inside the project page: the page has the case list and the laws, and keeps its own scrolling
 const FIXTURE = { id: '_fixture', title: 'Fixture', generator: 'dev', thumb: 'cases/_fixture/thumb.webp' };
 
-let stage, timeline, cases = [], kase = null, metric = null, ctx = null, ready = false, token = 0, wanted = null, lastPick = 'robot';
+let stage, timeline, cases = [], kase = null, metric = null, ctx = null, ready = false, token = 0, wanted = null, lastPick = 'robot', loading = null;
 /** a case may name the metrics it is shown with (index.json `show`, first = the one it opens with); ?all shows every one */
 const allow = (k, id) => !!k && k.has(id) && !!modules[id] && (!k.show || k.show.includes(id)), opening = (k, want) => [want, ...(k.show || []), ...METRICS.map(m => m.id)].find(id => allow(k, id));
 const modules = {}, broken = new Set();
@@ -156,11 +156,11 @@ function buildStrip() {
 
 /* ---------------------------------------------------------------- case */
 async function open(id, want = lastPick, frame = null) {
-  const my = ++token; lastPick = want; if (kase?.id === id && kase.opened) { if (want !== metric) await setMetric(want); if (frame != null) { timeline.pause(); timeline.seek(frame); } return; }
+  const my = ++token; lastPick = want; loading?.dispose(); loading = null; if (kase?.id === id && kase.opened) { if (want !== metric) await setMetric(want); if (frame != null) { timeline.pause(); timeline.seek(frame); } return; }
   for (const b of $('#strip').children) { b.setAttribute('aria-current', b.dataset.id === id); b.classList.toggle('busy', b.dataset.id === id); if (b.dataset.id === id) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-  const next = new Case(id, { compact: mqCompact.matches || navigator.deviceMemory <= 4 }), start = frame ?? 0; const entry = cases.find(c => c.id === id); next.view = entry?.view; next.show = entry?.show;
+  const next = new Case(id, { compact: mqCompact.matches || matchMedia('(pointer: coarse)').matches || navigator.deviceMemory <= 4 }), start = frame ?? 0; const entry = cases.find(c => c.id === id); next.view = entry?.view; next.show = entry?.show; loading = next;
   try { await next.open(start); } catch (e) { next.dispose(); if (my !== token) return; $(`.case[data-id="${id}"]`)?.classList.remove('busy'); console.error(e); if (!kase) note('Case missing'); return; }
-  if (my !== token) { next.dispose(); return; }
+  if (my !== token) { next.dispose(); return; } loading = null;
   unmount(); metric = null; let old = kase; const had = !!old; kase = next; document.body.classList.remove('loading'); $('#note')?.remove();
   stage.setCase(next); old?.dispose(); old = null; timeline.setCase(next); timeline.ready = f => next.frames.has(f); timeline.buffered = f => next.geomReady(f) && (next.frames.has(f) || !!next.frames.blobs[f]);
   $('#time').setAttribute('aria-valuemax', next.N - 1); $('#what b').textContent = next.meta.title || id; $('#what span').textContent = next.meta.generator || '';
@@ -174,7 +174,7 @@ async function open(id, want = lastPick, frame = null) {
     for (const m of METRICS) { if (next.show && !next.show.includes(m.id)) continue; const d = await next.loadMetric(m.id).catch(() => null); if (kase !== next) return; if (d && modules[m.id] && !next.curves?.[m.id]) curve(next, m.id); paintTabs(); }
     if (metric === null || !next.has(metric)) { const m = opening(next, want); if (m) { metric = null; await setMetric(m); } }
     timeline.dirty = true;
-  })().catch(e => { if (e.name !== 'AbortError') console.error(e); });
+  })().catch(e => { if (e.name === 'AbortError') return; console.error(e); if (kase === next) timeline.hold = false; });      // no geometry: the flat video still plays
 }
 function note(t) { ($('#note') || document.body.appendChild(el('div', { id: 'note' }))).textContent = t; }
 function onState() { const b = $('#play'); b.innerHTML = timeline.playing ? ICONS.pause : ICONS.play; b.setAttribute('aria-label', timeline.playing ? 'Pause' : 'Play'); hash(); }
@@ -208,7 +208,7 @@ function controls() {
     else if (k === 'r' || k === 'R') stage.resetView(); else if (k === 'e' || k === 'E') { const ev = timeline.events[0]; if (ev) { timeline.pause(); timeline.seek(ev.frame); } }
     else if (k === '?' || k === '/') legend(); else return; e.preventDefault();
   });
-  addEventListener('resize', layout); new ResizeObserver(layout).observe($('#panel')); mqCompact.addEventListener('change', () => { const m = metric; if (stage.flat && ctx) { unmount(); metric = null; setMetric(m, { view: false }); } else layout(); });
+  addEventListener('resize', layout); new ResizeObserver(layout).observe($('#panel')); mqCompact.addEventListener('change', () => { const m = metric; if (ctx) { unmount(); metric = null; setMetric(m, { view: false }); } else layout(); });
   mqMotion.addEventListener('change', () => { stage.reducedMotion = timeline.reducedMotion = mqMotion.matches; if (ctx) ctx.reducedMotion = mqMotion.matches; });
   addEventListener('hashchange', () => { const [id, m, f] = parse(); if (id) open(id, m || lastPick, f); });
 }
@@ -224,7 +224,14 @@ async function main() {
   buildTabs();
   const loaded = Promise.all(METRICS.map(async m => { try { modules[m.id] = (await import(`./metrics/${m.id}.js`)).default; } catch (e) { console.error(`metrics/${m.id}.js`, e); } }));
   timeline = new Timeline($('#time'), { onFrame: show, onState, reducedMotion: mqMotion.matches });
-  try { stage = new Stage($('#stage'), $('#overlay'), { reducedMotion: mqMotion.matches, still: Q.has('still'), embed: EMBED }); } catch (e) { console.error(e); note('WebGL off'); return; }
+  try { stage = new Stage($('#stage'), $('#overlay'), { reducedMotion: mqMotion.matches, still: Q.has('still'), embed: EMBED }); } catch (e) { console.error(e);
+    let again = false; try { again = window.WebGL2RenderingContext && !sessionStorage.getItem('roboprobe-gpu'); if (again) sessionStorage.setItem('roboprobe-gpu', 1); } catch { /* private mode */ }      // the GPU can be busy for a moment: one more try
+    if (again) setTimeout(() => location.reload(), 1200); else window.flatVideo ? flatVideo() : note('WebGL off'); return;
+  }
+  try { sessionStorage.removeItem('roboprobe-gpu'); } catch { /* private mode */ }
+  // iOS takes the GPU away from a tab in the background; what was decoded is gone too, so the viewer starts again at the same address
+  const again = () => { if (performance.now() > 5000) location.reload(); else { stage.renderer.setClearColor(new THREE.Color(C.paper), 1); stage.invalidate(); } };
+  stage.canvas.addEventListener('webglcontextrestored', again); addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { if (stage.renderer.getContext().isContextLost()) again(); }, 1500); });
   const lens = $('#lens'); let lv = -1; controls(); onState();
   cases = await loadIndex(); if (Q.has('all')) for (const c of cases) delete c.show; if (Q.has('dev') || !cases.length) cases = [FIXTURE, ...cases]; buildStrip(); await loaded; layout();
   let last = performance.now(), beating = false; const overlay = (g, now, dt) => { if (!ready || !modules[metric].draw) return false; try { return modules[metric].draw(g, ctx, now, dt); } catch (e) { warn('draw', e); return false; } };

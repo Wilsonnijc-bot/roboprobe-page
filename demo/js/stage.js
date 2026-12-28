@@ -23,7 +23,7 @@ export class Stage {
     this.embed = embed;
     this.canvas = canvas; this.overlay = overlay; this.g = overlay.getContext('2d'); this.reducedMotion = reducedMotion; this.still = still;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setClearColor(new THREE.Color(C.paper), 1);
+    this.renderer.setClearColor(new THREE.Color(C.paper), 1); this.coarse = matchMedia('(pointer: coarse)').matches;
     this.scene = new THREE.Scene(); this.marks = new THREE.Group(); this.scene.add(this.marks); this.cv = { ...HOME, x: 0, y: 0 }; this.limit = LIMIT; this.reach = [3, 7];
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.4)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-.6, 1, .8); this.scene.add(d);
     this.camera = new THREE.PerspectiveCamera(); this.camera.matrixAutoUpdate = false; this.camera.matrixWorldAutoUpdate = false;
@@ -37,6 +37,7 @@ export class Stage {
 
   /* ---- case ---- */
   setCase(kase) {
+    this.since = 0;
     this.baseTarget = null; this.targetAnim = null; this.shot = null;
     for (const f of [...this.frozen]) f.dispose(); this.frozen.clear();
     this.cloud?.dispose(); for (const p of this.plates.values()) p.dispose(); this.plates.clear(); this.plate = null;
@@ -174,8 +175,8 @@ export class Stage {
   freeze(f, { labels = ALL, opacity = 1 } = {}) {
     const c = new Cloud(this, this.kase, new Style(this)); c.uniforms.uOnly.value = labels.reduce((m, l) => m | 1 << l, 0);
     c.opaque = true; c.setOpacity(opacity);
-    const d = c.dispose.bind(c); c.dispose = () => { this.frozen.delete(c); d(); this.invalidate(); };
-    this.kase.frames.decode(f).then(b => { c.setFrame(f, b); this.invalidate(); }, () => {}); this.scene.add(c); this.frozen.add(c); return c;
+    let bm = null, gone = false; const d = c.dispose.bind(c); c.dispose = () => { gone = true; bm?.close(); bm = null; this.frozen.delete(c); d(); this.invalidate(); };
+    this.kase.frames.decode(f).then(b => { if (gone) { b.close(); return; } bm = b; c.setFrame(f, b); this.invalidate(); }, () => {}); this.scene.add(c); this.frozen.add(c); return c;
   }
   /** cb(now, dt) before every rendered frame; return true to keep animating. Returns an unsubscribe function. */
   onRender(cb) { this.renderCbs.add(cb); this.invalidate(); return () => this.renderCbs.delete(cb); }
@@ -193,7 +194,7 @@ export class Stage {
     const p = this.pose, g = this.goal, k = 1 - Math.exp(-dt / 1000 * (this.rate || 14));
     if (!this.dragging) for (const key of ['yaw', 'pitch', 'zoom']) { const [lo, hi] = this.limit[key], c = clamp(g[key], lo, hi); if (g[key] !== c) { g[key] = mix(g[key], c, .2); if (Math.abs(g[key] - c) < 1e-3) g[key] = c; busy = true; } }
     for (const key in g) { const d = g[key] - p[key]; if (Math.abs(d) > 1e-4) { p[key] += d * k; busy = true; } else p[key] = g[key]; }
-    const idle = !this.touched && !this.still && !this.reducedMotion && this.lensTo > .5; this.sway += ((idle ? 1 : 0) - this.sway) * (1 - Math.exp(-dt / 600)); if (!idle && this.sway < .002) this.sway = 0; if (this.sway) busy = true;
+    const idle = !this.touched && !this.still && !this.reducedMotion && this.lensTo > .5 && !(this.coarse && now - (this.since ||= now) > 30000); this.sway += ((idle ? 1 : 0) - this.sway) * (1 - Math.exp(-dt / 600)); if (!idle && this.sway < .002) this.sway = 0; if (this.sway) busy = true;
     if (this.style.tick(now)) busy = true; for (const f of this.frozen) if (f.style.tick(now)) busy = true;
     if (!busy && !this.dirty) return false;
     this.dirty = false; this.out = this.shot && (this.frame < this.shot[0] || this.frame >= this.shot[1]); this.view = this.lens * (this.out ? .7 : 1);
@@ -209,12 +210,12 @@ export class Stage {
 
   /* ---- pointer ---- */
   #pointer() {
-    const el = this.canvas, pts = new Map(); let mode = null, moved = 0, last = null, taken = null, lastTap = 0;
+    const el = this.canvas, pts = new Map(); let mode = null, moved = 0, last = null, start = null, taken = null, lastTap = 0;
     const send = (type, e) => { for (const cb of this.pointerCbs) if (cb({ type, x: e.clientX, y: e.clientY, event: e }) === true) return cb; return null; };
     const touch = () => { if (!this.touched) { this.touched = true; const s = this.sway, n = performance.now(); this.goal.yaw += Math.sin(n / 2600) * .13 * s; this.goal.pitch += Math.sin(n / 3700) * .045 * s; this.pose.yaw += Math.sin(n / 2600) * .13 * s; this.pose.pitch += Math.sin(n / 3700) * .045 * s; this.sway = 0; } this.rate = 16; };
     const wake = () => { if (this.lensTo < 1 && this.lens < .05) { Object.assign(this.pose, { yaw: 0, pitch: 0 }); this.goal.yaw = 0; this.goal.pitch = this.cv.pitch * .5; } if (this.lensTo < 1) this.setLens(1, 700); };
     el.addEventListener('pointerdown', e => {
-      pts.set(e.pointerId, e); el.setPointerCapture(e.pointerId); moved = 0; last = [e.clientX, e.clientY];
+      pts.set(e.pointerId, e); el.setPointerCapture(e.pointerId); moved = 0; last = start = [e.clientX, e.clientY];
       if (pts.size === 1) { taken = send('down', e); mode = taken ? 'taken' : (e.button === 2 || e.shiftKey || e.button === 1) ? 'pan' : 'orbit'; } else { if (mode === 'taken') taken({ type: 'up', x: e.clientX, y: e.clientY, event: e }); mode = 'pinch'; last = pinch(); }
     });
     const pinch = () => { const [a, b] = [...pts.values()]; return [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)]; };
@@ -225,6 +226,7 @@ export class Stage {
       if (mode === 'taken') { taken({ type: 'drag', x: e.clientX, y: e.clientY, event: e }); return; }
       if (this.flat) return;
       if (mode === 'pinch') { const n = pinch(); touch(); wake(); this.goal.zoom = clamp(this.goal.zoom * last[2] / Math.max(1, n[2]), ...this.limit.zoom); pan(n[0] - last[0], n[1] - last[1]); last = n; this.invalidate(); return; }
+      if (this.embed && e.pointerType === 'touch' && !this.dragging) { const X = Math.abs(e.clientX - start[0]), Y = Math.abs(e.clientY - start[1]); if (X < 8 || X < Y) { moved = Math.max(moved, X, Y); last = [e.clientX, e.clientY]; return; } }      // up and down scrolls the page; only a sideways pull turns the scene
       const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); if (moved < 4) return;
       if (!this.dragging) { touch(); wake(); this.dragging = true; el.classList.add('grab'); }
       if (mode === 'pan') pan(dx, dy); else {
@@ -236,7 +238,7 @@ export class Stage {
     const up = e => {
       if (!pts.delete(e.pointerId)) return; if (mode === 'taken') { if (this.pointerCbs.has(taken)) taken({ type: 'up', x: e.clientX, y: e.clientY, event: e }); }
       else if (moved < 4 && e.type === 'pointerup' && mode !== 'pinch') { const n = performance.now(); if (n - lastTap < 320) { this.resetView(); lastTap = 0; } else { lastTap = n; send('tap', e); } }
-      if (pts.size === 1) { mode = 'orbit'; const [a] = pts.values(); last = [a.clientX, a.clientY]; } else if (!pts.size) { mode = null; this.dragging = false; el.classList.remove('grab'); } this.invalidate();
+      if (pts.size === 1) { mode = 'orbit'; const [a] = pts.values(); last = start = [a.clientX, a.clientY]; } else if (!pts.size) { mode = null; this.dragging = false; el.classList.remove('grab'); } this.invalidate();
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', e => { if (!pts.size) send('leave', e); });
     el.addEventListener('contextmenu', e => e.preventDefault());

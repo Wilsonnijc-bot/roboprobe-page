@@ -48,7 +48,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(-
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 html { scroll-padding-top: 64px; }
 /* top bar */
-.topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+@supports (background: color-mix(in srgb, red 50%, blue)) { .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent) !important; } }
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .topbar .wrap { display: flex; align-items: center; gap: 16px; height: 52px; }
 .brand { font-weight: 700; letter-spacing: -.01em; color: var(--fg); text-decoration: none; flex: none; }
 .toplinks { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
@@ -99,13 +100,20 @@ h2 { font-weight: 650; font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.02
 .viewer img { inset: 8% 14% 20%; width: 72%; height: 72%; object-fit: contain; transition: opacity .5s; } .viewer.on img { opacity: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
 .cards button { display: grid; grid-template-columns: 128px 1fr; gap: 14px; align-items: center; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; }
-.cards button:hover { border-color: var(--muted); }
+@media (hover: hover) { .cards button:hover { border-color: var(--muted); } }
 .cards button[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
 .cards video { width: 128px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); display: block; }
 .cards b { display: block; font-size: 14px; font-weight: 600; } .cards b i { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 4px; }
 .cards span span { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 3px; }
 @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .viewer { width: 100vw; height: 620px; border-radius: 0; border-left: 0; border-right: 0; } .toolbar { margin-top: 16px; } .full { font-size: 13px; } }
+@media (max-width: 760px) {
+  #cases { position: relative; } .toolbar { flex-wrap: wrap; margin-top: 16px; } .tabs { flex: 1 0 100%; margin: 0 -16px; padding: 2px 16px; } .tabs button { padding: 12px 14px; } .full { position: absolute; right: 16px; top: 32px; padding: 10px 2px; }
+  .viewer { width: 100vw; height: 620px; height: clamp(470px, 100svh - 124px, 620px); border-radius: 0; border-left: 0; border-right: 0; }      /* svh: the same while the address bar moves */
+}
+.viewer { scroll-margin-top: -12px; } button { touch-action: manipulation; }
+.cards video { pointer-events: none; } .cards video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+/* a phone on its side: the viewer is the screen */
+@media (max-height: 500px) and (orientation: landscape) { .topbar { position: static; } html { scroll-padding-top: 0; } .viewer { height: 320px; height: max(300px, 100svh); scroll-margin-top: 0; } }
 /* results table */
 .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 table.res { border-collapse: collapse; width: 100%; min-width: 560px; font-variant-numeric: tabular-nums; }
@@ -391,7 +399,7 @@ function open(id, focus) {
       const b = document.createElement("button"); b.type = "button"; b.dataset.id = c.id;
       const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.autoplay = !still; v.poster = "demo/cases/" + c.id + "/thumb.webp"; v.src = "demo/cases/" + c.id + "/loop.mp4"; v.preload = still ? "none" : "metadata"; v.setAttribute("aria-hidden", "true");
       const s = document.createElement("span"), h = document.createElement("b"), g = document.createElement("i"), d = document.createElement("span"); h.textContent = c.title + " "; g.textContent = c.gen; h.append(g); d.textContent = c.text; s.append(h, d);
-      b.append(v, s); b.onclick = () => { load(); pick(c.id); }; return b;
+      b.append(v, s); b.onclick = () => { load(); pick(c.id); if (viewer.getBoundingClientRect().top < -40) viewer.scrollIntoView({ behavior: still ? "auto" : "smooth" }); }; return b;
     }));
     pick(CASES[id][0].id);
   }
@@ -411,6 +419,8 @@ function fromHash() { const id = location.hash.slice(1); if (LAW[id]) { open(id)
 document.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a && LAW[a.hash.slice(1)] && a.hash === location.hash) { e.preventDefault(); fromHash(); } });
 open(ORDER[0]); addEventListener("hashchange", fromHash); fromHash();
 if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "0px 0px -120px 0px" }); io.observe(viewer); } else load();
+/* Low Power Mode refuses autoplay: the first touch starts the clips */
+if (!still) addEventListener("touchend", () => { for (const v of cardsEl.querySelectorAll("video")) if (v.paused) v.play().catch(() => {}); }, { passive: true });
 // theme toggle (per-viewer convenience only)
 (function () {
   const btn = document.getElementById("themebtn"), root = document.documentElement;
