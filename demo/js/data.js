@@ -131,7 +131,7 @@ export class Case {
     this.frames = new FrameStore(this.base, this.N, { keep: this.compact ? 44 : 160, signal: s });
     this.size = this.W * this.H;
     this.depth = new Uint16Array(this.N * this.size); this.label = new Uint8Array(this.N * this.size); this.fg = this.plate ? new Uint8Array(this.N * this.size * 2) : null; this.gotFg = this.plate ? 0 : this.N;
-    const seg = this.plate ? this.loadSeg(this.segOf(Math.min(first, this.N - 1))) : null; await this.frames.ensure(Math.min(first, this.N - 1));
+    const seg = this.plate ? this.loadSeg(this.segOf(Math.min(first, this.N - 1))) : null; seg?.catch(() => {}); await this.frames.ensure(Math.min(first, this.N - 1));
     this.geometry = Promise.all([ seg, this.fg && gunzipInto(this.base + 'fg.bin.gz', this.fg, s, n => { this.gotFg = n / (2 * this.size) | 0; this.onGeom?.(); }),
       gunzipInto(this.base + 'depth.bin.gz', new Uint8Array(this.depth.buffer), s, n => { this.gotDepth = n / (2 * this.size) | 0; this.onGeom?.(); }),
       gunzipInto(this.base + 'label.bin.gz', this.label, s, n => { this.gotLabel = n / this.size | 0; this.onGeom?.(); }),
