@@ -211,7 +211,7 @@ figure.fig img { display: block; width: 100%; height: auto; }
   <section id="overview">
     <h2>Overview</h2>
     <figure class="fig">
-      <a href="assets/fig/fig1_overview.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig1_overview.webp" width="2400" height="1237" alt="Figure 1. Left: the RP-Bench tasks with serial manipulators and humanoids. Middle: per generator, the share of videos RoboProbe finds plausible against the human share, Kendall tau 1.00. Right: one generated video per violation type with its score."></a>
+      <a href="assets/fig/fig1_overview.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig1_overview.webp" srcset="assets/fig/fig1_overview_1800.webp 1800w, assets/fig/fig1_overview.webp 2400w" sizes="(max-width: 760px) 94vw, 1132px" width="2400" height="1237" loading="lazy" alt="Figure 1. Left: the RP-Bench tasks with serial manipulators and humanoids. Middle: per generator, the share of videos RoboProbe finds plausible against the human share, Kendall tau 1.00. Right: one generated video per violation type with its score."></a>
     </figure>
     <p class="figcap"><span class="figlabel">Figure 1.</span> Robots and views; plausibility per generator (Kendall &tau; = 1.00 with annotators); one violation per law.</p>
   </section>
@@ -224,7 +224,7 @@ figure.fig img { display: block; width: 100%; height: auto; }
   <section id="method">
     <h2>Method</h2>
     <figure class="fig">
-      <a href="assets/fig/fig2_method.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig2_method.webp" width="2400" height="1700" loading="lazy" alt="Figure 2. The measurement agent calls five metric tools: Contact fidelity, Object persistence, Solidity, Robot deformation and Object deformation. The audit agent accepts the result, abstains, or starts evidence repair, edge-case inspection or audit refinement, after which the metric reruns."></a>
+      <a href="assets/fig/fig2_method.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig2_method.webp" srcset="assets/fig/fig2_method_1800.webp 1800w, assets/fig/fig2_method.webp 2400w" sizes="(max-width: 760px) 94vw, 1132px" width="2400" height="1700" loading="lazy" alt="Figure 2. The measurement agent calls five metric tools: Contact fidelity, Object persistence, Solidity, Robot deformation and Object deformation. The audit agent accepts the result, abstains, or starts evidence repair, edge-case inspection or audit refinement, after which the metric reruns."></a>
     </figure>
     <p class="figcap"><span class="figlabel">Figure 2.</span> A measurement agent calls one metric per law; an audit agent checks the evidence.</p>
     <h3 class="fvtitle">The five laws</h3>
@@ -257,7 +257,7 @@ figure.fig img { display: block; width: 100%; height: auto; }
     <p class="cap">Table 1. Frame error: median, on a subset of annotated positives.</p>
     <div style="margin-top:28px">
       <figure class="fig">
-        <a href="assets/fig/fig3_localization.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig3_localization.webp" width="2400" height="1304" loading="lazy" alt="Figure 3. (a) Contact, HunyuanVideo 1.5: human mark at frame 20, RoboProbe frame 22, Gemini frame 40. (b) Solidity, ABot: human span 6 to 16, RoboProbe frame 10, Gemini frame 21. (c) Object deformation: the audit assigns the apple's pixels to the object and the metric flags it with 0.59 at frame 70."></a>
+        <a href="assets/fig/fig3_localization.webp" class="figlink" title="Open full size" target="_blank" rel="noopener"><img src="assets/fig/fig3_localization.webp" srcset="assets/fig/fig3_localization_1800.webp 1800w, assets/fig/fig3_localization.webp 2400w" sizes="(max-width: 760px) 94vw, 1132px" width="2400" height="1304" loading="lazy" alt="Figure 3. (a) Contact, HunyuanVideo 1.5: human mark at frame 20, RoboProbe frame 22, Gemini frame 40. (b) Solidity, ABot: human span 6 to 16, RoboProbe frame 10, Gemini frame 21. (c) Object deformation: the audit assigns the apple's pixels to the object and the metric flags it with 0.59 at frame 70."></a>
       </figure>
       <p class="figcap"><span class="figlabel">Figure 3.</span> Localized contact (a) and solidity (b) violations, and a missed case rescued by the audit (c).</p>
     </div>
@@ -370,21 +370,23 @@ const CASES = {
 const ORDER = LAWS.map(l => l.id), LAW = Object.fromEntries(LAWS.map(l => [l.id, l]));
 const $ = id => document.getElementById(id), viewer = $("viewer"), tabsEl = $("lawtabs"), cardsEl = $("cards");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let law = null, at = null, frame = null;
+let law = null, at = null, frame = null, calm = false;
 
 /* the demo is loaded once, when the section comes near; afterwards only its address changes */
 function show() {
   const hash = "#" + at + "/" + law;
   $("full").href = "demo/index.html" + hash;
-  if (!viewer.classList.contains("on")) $("poster").src = "demo/cases/" + at + "/thumb.webp";
-  if (frame) { try { frame.contentWindow.location.replace(new URL("demo/index.html?embed" + hash, location.href).href); } catch (e) { frame.src = "demo/index.html?embed" + hash; } }
+  if (!viewer.classList.contains("on")) $("poster").src = "demo/cases-fb11a305/" + at + "/thumb.webp";
+  if (frame) { try { frame.contentWindow.location.replace(new URL("demo/index.html?embed&v=fb11a305" + hash, location.href).href); } catch (e) { frame.src = "demo/index.html?embed&v=fb11a305" + hash; } }
 }
 function load() {
   if (frame) return;
   frame = document.createElement("iframe"); frame.title = "RoboProbe case viewer"; frame.allow = "fullscreen";
-  frame.src = "demo/index.html?embed#" + at + "/" + law; viewer.appendChild(frame);
+  frame.src = "demo/index.html?embed&v=fb11a305#" + at + "/" + law; viewer.appendChild(frame);
 }
-addEventListener("message", e => { if (frame && e.source === frame.contentWindow && e.data && e.data.roboprobe === "open") viewer.classList.add("on"); });
+addEventListener("message", e => { if (frame && e.source === frame.contentWindow && e.data && e.data.roboprobe === "open") { viewer.classList.add("on"); setTimeout(clips, 2500); } });
+/* the small clips wait until the case itself is there */
+function clips() { calm = true; for (const v of cardsEl.querySelectorAll("video[data-src]")) { v.src = v.dataset.src; v.removeAttribute("data-src"); if (!still) v.play().catch(() => {}); } }
 
 function pick(id) {
   at = id;
@@ -397,7 +399,7 @@ function open(id, focus) {
     for (const b of tabsEl.children) { const on = b.dataset.law === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on) tabsEl.scrollLeft = b.offsetLeft - tabsEl.offsetLeft - 40; }
     cardsEl.replaceChildren(...CASES[id].map(c => {
       const b = document.createElement("button"); b.type = "button"; b.dataset.id = c.id;
-      const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.autoplay = !still; v.poster = "demo/cases/" + c.id + "/thumb.webp"; v.src = "demo/cases/" + c.id + "/loop.mp4"; v.preload = still ? "none" : "metadata"; v.setAttribute("aria-hidden", "true");
+      const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.autoplay = !still; v.poster = "demo/cases-fb11a305/" + c.id + "/thumb.webp"; v.preload = still ? "none" : "metadata"; if (calm) v.src = "demo/cases-fb11a305/" + c.id + "/loop.mp4"; else v.dataset.src = "demo/cases-fb11a305/" + c.id + "/loop.mp4"; v.setAttribute("aria-hidden", "true");
       const s = document.createElement("span"), h = document.createElement("b"), g = document.createElement("i"), d = document.createElement("span"); h.textContent = c.title + " "; g.textContent = c.gen; h.append(g); d.textContent = c.text; s.append(h, d);
       b.append(v, s); b.onclick = () => { load(); pick(c.id); if (viewer.getBoundingClientRect().top < -40) viewer.scrollIntoView({ behavior: still ? "auto" : "smooth" }); }; return b;
     }));
@@ -418,7 +420,8 @@ function fromHash() { const id = location.hash.slice(1); if (LAW[id]) { open(id)
 /* the same link twice: no hashchange, so it jumps here */
 document.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (a && LAW[a.hash.slice(1)] && a.hash === location.hash) { e.preventDefault(); fromHash(); } });
 open(ORDER[0]); addEventListener("hashchange", fromHash); fromHash();
-if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "0px 0px -120px 0px" }); io.observe(viewer); } else load();
+if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "0px 0px 60% 0px" }), go = () => io.observe(viewer); if (document.readyState === "complete") go(); else addEventListener("load", go); } else load();
+setTimeout(clips, 9000);
 /* Low Power Mode refuses autoplay: the first touch starts the clips */
 if (!still) addEventListener("touchend", () => { for (const v of cardsEl.querySelectorAll("video")) if (v.paused) v.play().catch(() => {}); }, { passive: true });
 // theme toggle (per-viewer convenience only)

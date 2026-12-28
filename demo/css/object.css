@@ -1,9 +1,1 @@
-/* object metric: the reference floats in .ob-ref (drawn by the stage), .ob-cmp is the reference | now wipe */
-#panel.ob { width: clamp(230px, 24vw, 560px); display: flex; flex-direction: column; gap: 16px; pointer-events: none; }
-#panel.ob.side { flex-direction: row; justify-content: flex-end; align-items: flex-start; }
-.ob-ref, .ob-cmp { position: relative; flex: none; align-self: flex-end; }
-.ob-cmp { pointer-events: auto; cursor: ew-resize; touch-action: none; background: var(--paper); outline: 1.5px solid var(--line); }
-.ob-cmp:focus-visible { outline: 2px solid var(--ink); }
-.ob-cmp canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-@media (max-width: 760px) and (min-height: 421px) { #panel.ob { width: 62vw; gap: 8px; flex-direction: row; justify-content: flex-end; } }
-@media (max-height: 420px) { #panel.ob { width: 200px; } }
+#panel.ob{width:clamp(230px,24vw,560px);display:flex;flex-direction:column;gap:16px;pointer-events:none}#panel.ob.side{flex-direction:row;justify-content:flex-end;align-items:flex-start}.ob-ref,.ob-cmp{position:relative;flex:none;align-self:flex-end}.ob-cmp{pointer-events:auto;cursor:ew-resize;touch-action:none;background:var(--paper);outline:1.5px solid var(--line)}.ob-cmp:focus-visible{outline:2px solid var(--ink)}.ob-cmp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}@media(max-width:760px)and (min-height:421px){#panel.ob{width:62vw;gap:8px;flex-direction:row;justify-content:flex-end}}@media(max-height:420px){#panel.ob{width:200px}}
